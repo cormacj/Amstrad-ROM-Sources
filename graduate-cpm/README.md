@@ -33,7 +33,7 @@ This was generated using z80-smart-disassembler, available at https://github.com
 
 ### BUILTIN_COMMANDS:
 
-At 0xc300, theres a routine that copies  0x1208 bytes from 0xcdc7 to 0x1059, then jumps to an entry point there at 0x17d0
+At 0xc300, theres a routine that copies 0x1208 bytes from 0xcdc7 to 0x1059, then jumps to an entry point there at 0x17d0
 
 I'll have to pull that data out of the rom and relocate it seperately and see whats going on in there.
 
