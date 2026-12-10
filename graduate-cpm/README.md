@@ -28,3 +28,22 @@ This was generated using z80-smart-disassembler, available at https://github.com
 
 * CPM1.rom
 * CPM2.rom
+
+## Work to be done
+
+### BUILTIN_COMMANDS:
+
+At 0xc300, theres a routine that copies  0x1208 bytes from 0xcdc7 to 0x1059, then jumps to an entry point there at 0x17d0
+
+I'll have to pull that data out of the rom and relocate it seperately and see whats going on in there.
+
+Maybe I'll finally get to the mystery of what the KDS command actually does...
+
+```
+; HL = Source of data to relocate
+LD HL,BUILTIN_COMMANDS            ;0xc300:   21 c7 cd  "!.."
+; DE = Destination to copy
+LD DE,0x1059                      ;0xc303:   11 59 10  ".Y."
+; BC = Length to copy
+LD BC,0x1208                      ;0xc306:   01 08 12  "..."
+```
