@@ -1,0 +1,202 @@
+;This was called Jump point from 0xc328 in CPM ROM 1
+0x17d0,0x17d0,c,INITIALISE,"Jump point from 0xc328 in CPM ROM 1. Starts with BDOS 49, DE=SCBPB address"
+
+0x17e7,0x17e8,b,SCBPB,"Byte 0=25 (0x19), Byte 1=0, This means Returns current default disk"
+
+0x2172,0x218d,c,READ_UPPER_ROM,"byte = read_upper_rom(rom_number=C, address=HL)."
+
+;Code, maybe?
+
+0x11bf,0x11c2,c,BUILTIN_CMD,This is the BUILTIN command
+0x11e9,0x11f0,c,C_11E9
+0x1251,0x1252,b,STORE_REG
+0x1253,0x125a,c,C_1253
+0x127b,0x127d,s,DISABLE_25_LINE,"ESC 0 — Disable the 25th status line (CP/M Plus)."
+0x127e,0x1280,b,ENABLE_25_LINE,"ESC 1 — Enable the 25th status line (CP/M Plus)."
+0x1492,0x14b0,c,C_1492
+0x1547,0x155d,c,C_1547
+0x2168,0x216e,c,C_2168
+;0x218e,0x2193,c,C_218E
+0x1281,0x1293,c,C_1281
+0x12a7,0x12aa,c,SET_MODE_AND_LANG,"This is ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2). Mode is set at 0x129B"
+;Random relocated code
+0x145d,0x1439,c,SETLST
+0x1578,0x15a1,c,C_1578
+0x12f7,0x12fc,c,HOME_CMD
+0x12Fd,0x12ff,b,HOME_STRING,"Move cursor to 0,0."
+0x1306,0x130a,b,CLS_STRING,"Erase screen, Home Cursor, aka CLS"
+0x1300,0x1303,c,CLS_CMD
+0x130b,0x1310,c,INVERSE_CMD
+0x1311,0x1313,b,INVERSE_STRING,"ESC p — Enable inverse video (swap foreground and background inks)."
+0x1314,0x1319,c,NORMAL_CMD
+0x131a,0x131c,b,NORMAL_STRING,"ESC q — Disable inverse video."
+0x131d,0x131e,c,PALETTE_CMD
+0x137c,0x137f,b,PALETTE_BACKROUND_STRING,"ESC c <ink> — Set background and border ink colour (<ink> is CHR$(32 + colour_number))."
+0x1380,0x1383,b,PALETTE_FOREGROUND_STRING,"ESC b <ink> — Set foreground ink colour (<ink> is CHR$(32 + colour_number))."
+0x1384,0x1384,c,INK_CMD
+0x13cf,0x13cf,c,PEN_CMD
+0x1434,0x1439,c,BORDER_CMD
+0x1567,0x1569,c,C_1567
+0x175e,0x177e,c,C_175E
+0x193b,0x193b,c,,"BDOS function 25 (DRV_GET) - Return current drive. Entered with C=19h. Returns drive in A. Returns currently selected drive. 0 => A:, 1 => B: etc."
+0x1940,0x1940,c,,"BDOS function 14 (DRV_SET) - Select disc. The drive number passed to this routine is 0 for A:, 1 for B: up to 15 for P:."
+0x1947,0x1947,c,,"BDOS function 46 (DRV_SPACE) - Find free space on a drive. Entered with C=2Eh, E=drive. Returns error codes in BA and HL. Sets the three bytes at the DMA address to the number of free 128-byte records on the disc, low byte first. E is the drive (0 for A:, 1 for B: etc.). If on return A=0FFh, there is a hardware error in H."
+
+
+
+0x1761,0x1761,c,,"BDOS function 45 (F_ERRMODE) - Set action on hardware error, E = 255.Error code is returned in H, no error message is printed."
+0x152a,0x152a,c,,"BDOS 26, Entered with C=1Ah, DE=address. Set the Direct Memory Access address; a pointer to where CP/M should read or write data. Initially used for the transfer of 128-byte records between memory and disc, but over the years has gained many more functions."
+
+0x1768,0x1768,c,,"BDOS function 14 (DRV_SET) - Select disc. Entered with C=0Eh, E=drive number. Returns L=A=0 or 0FFh."
+
+0x1770,0x1770,c,,"BDOS function 45 (F_ERRMODE) - Set action on hardware error, E < 254 - Compatibility mode; program is terminated and an error message printed."
+0x15c0,0x15d5,c,LPRINT,"Lprint, but whats up with the 0x9?? calls?"
+
+;ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2).
+0x126e,0x1271,s,SET_SCREEN_MODE_STR,"This is ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2)."
+
+;db "DIR TYPE ERASE RENAME SHOW DIRSYS USER 24LINE 25LINE AMSDOS BUILTIN BORDER CAT CKEY CLS DATE DETAILS EXPAND HOME INK INVERSE KDS LANGUAGE LPRINT MODE NKEY NORMAL PALETTE PAPER PEN ROMCAT SETLST SET24X80 SIGNON SKEY WAIT ",0
+0x1059,0x1136,s,BUILTIN_COMMANDS
+;db "User No.(0-15) :$"
+0x1190,0x11a1,s,USER_PROMPT
+;db "   Built in Commands are :-",0Dh,0Ah,"$"
+0x11a1,0x11bf,s,BUILTIN_MSG
+;db "Key No.(0-79),Char(0-254) :$"
+0x1224,0x1240,s,KEY_PROMPT
+;db "Mode No.(0-2) :$"
+0x12ab,0x12bb,s,MODE_PROMPT
+;db "Language No.(0-7) :$"
+0x12e3,0x12f7,s,LANG_PROMPT
+
+;db "First ink No.(0-63),Second ink No.(0-63) :$"
+0x1351,0x137c,s,PALETTE_PROMPT
+
+;db "Ink No.(0-15),Colour No.(0-26) :$"
+0x13ae,0x13cf,s,COLOUR_PROMPT
+
+;db "Pen No.(0-15) :$"
+0x13e7,0x13f7,s,PEN_PROMPT
+
+;db "Paper No.(0-15) :$"
+0x140f,0x1421,s,PAPER_PROMPT
+
+;db "Colour No.(0-26) :$"
+0x1421,0x1434,s,S_1421
+
+;db "Printer string :$"
+0x1481,0x1492,s,PRINTER_STRING
+
+;db "Exp No.(128-159),String :$"
+0x150b,0x1525,s,EXP_PROMPT
+
+;db "Lprint filename : $"
+0x15d6,0x15e9,s,LPRINT_PROMPT
+
+;db "????????????",0
+0x16ed,0x16fa,s,FILENAME
+
+;db ": RW$"
+0x1745,0x174a,s,RW_STRING
+
+;db ": RO$"
+0x174a,0x174f,s,RO_STRING
+
+;db ", Space:   $"
+0x174f,0x175b,s,SPACE_STRING
+
+;db 0Dh,0Ah,"$",0
+0x175b,0x175f,s,CRLF
+
+;db "????????????",0
+0x18dd,0x18ea,s,FILENAME_SECOND
+
+;db "Drive $"
+0x1916,0x191d,s,DRIVE_PROMPT
+
+;db " user $"
+0x191d,0x1924,s,USER_STRING
+
+;db 0Dh,0Ah,0Ah,"    $"
+0x1924,0x192c,s,CRLFLF_SPACE
+;db "k free.",0Dh,0Ah,0Ah,"$",0
+0x192c,0x1938,s,K_FREE_STRING
+;db "Drive Search Path: ",0Dh,0Ah,0Ah,"$"
+0x1a97,0x1aae,s,DRIVE_SEARCH_PATH_MSG
+;db ":",0Dh,0Ah,"$"
+0x1aae,0x1ab2,s,CRLF_ALT
+;db "COM    $"
+0x1ab2,0x1aba,s,COM_STR
+;db "COM,SUB$"
+0x1aba,0x1ac2,s,COM_SUB_STR
+;db "SUB,COM$"
+0x1ac2,0x1aca,s,SUB_COM_STR
+;db "PRL,COM$"
+0x1aca,0x1ad2,s,PRL_COM_STR
+;db 0Dh,0Ah,"Search Order          - $"
+0x1ad2,0x1aed,s,SEARCH_ORDER_MSG
+;db 0Dh,0Ah,"Temporary Drive       - $"
+0x1aed,0x1b08,s,TMP_DRIVE_MSG
+;db "Default",0Dh,0Ah,"$"
+0x1b08,0x1b12,s,DEFAULT_MSG
+;db "Console Page Mode     - $"
+0x1b12,0x1b2b,s,CONSOLE_PAGE_MSG
+;db "On$"
+0x1b2b,0x1b2e,s,ON_STR
+;db "Off$"
+0x1b2e,0x1b32,s,OFF_STR
+;db "1st$"
+0x1b32,0x1b36,s,FIRST_MSG
+;db "2nd$"
+0x1b36,0x1b3a,s,SECOND_MSG
+;db "3rd$"
+0x1b3a,0x1b3e,s,THIRD_MSG
+;db "4th$"
+0x1b3e,0x1b42,s,FOURTH_MSG
+;db " Drive             - $"
+0x1b42,0x1b58,s,DRIVE_MSG
+;db 0Dh,0Ah,"Program Name Display  - $",0
+0x1b58,0x1b74,s,PROG_NAME_DISP_MSG
+;db "Use DATE to read date and time, or DATE SET to set date and time.$"
+0x1bea,0x1c2c,s,DATE_HELP_MSG
+;db "Illegal date.$"
+0x1c2c,0x1c3a,s,ILLEGAL_DATE_MSG
+;db "Illegal time.$"
+0x1c3a,0x1c48,s,ILLEGAL_TIME_MSG
+;db "Press any key to set time $"
+0x1d09,0x1d24,s,ANYKEY_TIME_MSG
+;db 0Dh,0Ah,"$",0
+0x1d24,0x1d28,s,CRLF_ALT_2
+;db "Enter date as mm/dd/yy : $"
+0x1d2c,0x1d46,s,ENTER_DATE_HELP_MSG
+;db "Enter time as hh:mm:ss : $",0
+0x1d46,0x1d61,s,ENTER_TIME_HELP_MSG
+;db "Jan$"
+0x1f69,0x1f6d,s,JAN_STR
+;db "Feb$"
+0x1f6d,0x1f71,s,FEB_STR
+;db "Mar$"
+0x1f71,0x1f75,s,MAR_STR
+;db "Apr$"
+0x1f75,0x1f79,s,APR_STR
+;db "May$"
+0x1f79,0x1f7d,s,MAY_STR
+;db "Jun$"
+0x1f7d,0x1f81,s,JUN_STR
+;db "Jul$"
+0x1f81,0x1f85,s,JUL_STR
+;db "Aug$"
+0x1f85,0x1f89,s,AUG_STR
+;db "Sep$"
+0x1f89,0x1f8d,s,SEP_STR
+;db "Oct$"
+0x1f8d,0x1f91,s,OCT_STR
+;db "Nov$"
+0x1f91,0x1f95,s,NOV_STR
+;db "Dec$",0
+0x1f95,0x1f9a,s,DEC_STR
+;db "It is $"
+0x1fcb,0x1fd2,s,IT_IS_STR
+;db " at $"
+0x1fd2,0x1fd7,s,AT_STR
+;db "No Accessory Roms attached.",0Dh,0Ah,"$"
+0x20f6,0x2114,s,NO_ACCESSORY_ROMS_MSG

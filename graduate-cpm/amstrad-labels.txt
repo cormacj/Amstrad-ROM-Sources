@@ -1,3 +1,16 @@
+;definitions for relocated code
+;0x1b (aka 27/Esc) is used a lot because its a terminal code in CPM Plus.
+;  so lets EQU it for easier reading.
+ESC             equ 0x1b
+BACKGROUND_COLOUR_NUMBER   equ 0x137E
+FOREGROUND_COLOUR_NUMBER   equ 0x1382
+TMP_BYTE_STORE      equ 0x13AD
+PAPER_CMD           equ 0x13f7
+EXP_CMD             equ 0x1492
+PRINT_7BIT_ONLY     equ 0x18c0
+PRINT_STRING_MISC   equ 0x1609
+
+;definitions for main ROM
 ;RSX jump table
 
 EMS      equ 0xC1F4
@@ -12,6 +25,7 @@ EMSHELP  equ 0xCADA
 ;OHELP   equ 0xCADA
 NOCPM    equ 0xCC35
 
+
 ;Various subroutines and functions
 ;Functions
 PRINT_NEWLINE equ 0xcbf7
@@ -22,9 +36,14 @@ SCROLL_SCREEN_3x equ 0xc080
 PRINT_GRAD_CPM_BOOT_MSG equ 0xC09a
 PRINT_CRYPTED_0x4e_DATA equ 0xC1DF
 PRINT_MESSAGE equ 0xcb34
+CHECK_FOR_ACCESSORY_ROM equ 0x2038 ; Looks for a G as first byte of ROM
+GET_DATE_TIME equ 0x1e94
+SET_DATE_TIME equ 0x1cdc
+SUB_PRINT equ 0x1275 ; String passed in DE
+
 
 ;CPM Calls
-CPM_BDOS equ 0x5
+CPM_BDOS equ 0x5 ;C=Function number, DE=Argument, return varies
 CPM_SEARCH_FOR_FILE equ 0xd580
 CPM_SEARCH_FOR_NEXT_FILE equ 0xd5cd
 CPM_RELOCATE_TODO_1 equ 0xccee
