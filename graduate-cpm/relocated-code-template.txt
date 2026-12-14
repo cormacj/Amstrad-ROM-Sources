@@ -1,0 +1,13 @@
+; Comments start with ";"
+; template lines are:
+;start address, end address, data type, label
+;
+; data types can be one of these:
+; b = byte
+; w = word
+; s = string
+; c = code
+; p = pointer
+;
+; You can refer to a pointer by enclosing the number in ()
+;
