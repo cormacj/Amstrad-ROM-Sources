@@ -9,7 +9,9 @@ PAPER_CMD           equ 0x13f7
 EXP_CMD             equ 0x1492
 PRINT_7BIT_ONLY     equ 0x18c0
 PRINT_STRING_MISC   equ 0x1609
-
+ROM_SLOT_NUMBER     equ 0x2167
+LOAD_ACC_ROM        equ 0x2168
+LOAD_ROM_INIT_CODE  equ 0x21b2
 ;definitions for main ROM
 ;RSX jump table
 

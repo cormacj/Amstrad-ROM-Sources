@@ -1,23 +1,41 @@
 ;This was called Jump point from 0xc328 in CPM ROM 1
 0x17d0,0x17d0,c,INITIALISE,"Jump point from 0xc328 in CPM ROM 1. Starts with BDOS 49, DE=SCBPB address"
-
+0x1171,0x1172,b,RST8_DATA_1171
 0x17e7,0x17e8,b,SCBPB,"Byte 0=25 (0x19), Byte 1=0, This means Returns current default disk"
+0x1240,0x1240,c,SETUP_USERF,"addr 0x1 is WARM BOOT. Adding 0x57 gets us to USERF. On the CPC6128 USERF is used for calling the firmware and extended BIOS routines in bank 0. This routine self-modifies the call at 0x124e for this. The two bytes after this are the actual AMSDOS bios entry locations - see XREFs. (Nasty, hack, hate it 1/10)"
+0x1254,0x1254,c,MODE_CMD
+0x1262,0x1262,c,DO_DISABLE_25_LINE
+0x15e9,0x15e9,c,CHECK_FOR_OFF_MAYBE,"No idea what the first call does, but its checking HL for OFF so... *shrug*, but C=1 otherwise C=0 if OFF"
 
+0x1281,0x1293,c,ASK_FOR_MODE
+0x12bb,0x12bb,c,CALL_SCR_GET_MODE
+0x12c8,0x12c9,w,REF_SCR_GET_MODE,"0xbc11 - Gets the current screen mode. Return values are complicated. Why it just can't be A=Mode, I'll never know."
+0x12ca,0x12d2,c,
+0x2168,0x2171,c,PREP_FOR_ROM_LOAD
 0x2172,0x218d,c,READ_UPPER_ROM,"byte = read_upper_rom(rom_number=C, address=HL)."
+0x21BB,0x21BB,c,COPY_INIT_CODE
+0x21c6,0x21c6,c,FIND_ENTRY,"0xDAE is a buffer holding the name being searched for, ie a program in the accessory ROM. The SEARCH_ROM_DIRECTORY return 0xFE if not found."
+0x222e,0x222e,c,SEARCH_ROM_DIRECTORY,"This searches the directory in the RAM image at &4000 for the asked for name and returns the entry index in A, or &FE for 'not found'."
+0x225e,0x2253,c,NOT_FOUND_IN_ROM,"0xfe is the failure code, so return that."
+0x12d3,0x12d3,c,LANGUAGE_CMD
 
 ;Code, maybe?
-
+0x21EC,0x21ec,c,SKIP_TO_END_OF_NAME
+0x2205,0x2205,c,MAKE_JP_CODE
+0x2217,0x2224,c,C_2217
+0x2236,0x223a,c,SKIP_OVER_SPACES
+0x223c,0x224b,c,SKIP_TO_NEXT_COMMAND
+0x20bb,0x20c0,b,D_20BB,"maybe not used?"
+0x124e,0x124e,c,,"This call is modified by the LD (0x124f),HL operand just above."
 0x11bf,0x11c2,c,BUILTIN_CMD,This is the BUILTIN command
 0x11e9,0x11f0,c,C_11E9
-0x1251,0x1252,b,STORE_REG
+0x1251,0x1252,b,FIRMWARE_ROUTINE_ADDR
 0x1253,0x125a,c,C_1253
 0x127b,0x127d,s,DISABLE_25_LINE,"ESC 0 — Disable the 25th status line (CP/M Plus)."
 0x127e,0x1280,b,ENABLE_25_LINE,"ESC 1 — Enable the 25th status line (CP/M Plus)."
 0x1492,0x14b0,c,C_1492
 0x1547,0x155d,c,C_1547
-0x2168,0x216e,c,C_2168
-;0x218e,0x2193,c,C_218E
-0x1281,0x1293,c,C_1281
+
 0x12a7,0x12aa,c,SET_MODE_AND_LANG,"This is ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2). Mode is set at 0x129B"
 ;Random relocated code
 0x145d,0x1439,c,SETLST
@@ -41,9 +59,16 @@
 0x193b,0x193b,c,,"BDOS function 25 (DRV_GET) - Return current drive. Entered with C=19h. Returns drive in A. Returns currently selected drive. 0 => A:, 1 => B: etc."
 0x1940,0x1940,c,,"BDOS function 14 (DRV_SET) - Select disc. The drive number passed to this routine is 0 for A:, 1 for B: up to 15 for P:."
 0x1947,0x1947,c,,"BDOS function 46 (DRV_SPACE) - Find free space on a drive. Entered with C=2Eh, E=drive. Returns error codes in BA and HL. Sets the three bytes at the DMA address to the number of free 128-byte records on the disc, low byte first. E is the drive (0 for A:, 1 for B: etc.). If on return A=0FFh, there is a hardware error in H."
+0x2020,0x2028,c,C_2020,Print a space
+0x2029,0x2034,c,C_2029
+0x20b4,0x20b6,b,CRLF_STR
+0x20b7,0x20ba,b,CRLFLF_STR
+
+0x218e,0x2193,c,SCAN_FOR_ACCESSORY_ROMS,"This starts at ROM 15 and works down the list"
 
 
-
+0x2194,0x219e,c,CHECK_FOR_GRAD_ACCESSORY_ROM,"This checks that the ROM starts with the letter G (0x47)"
+0x21a1,0x21af,c,DEC_ROM_NUMBER
 0x1761,0x1761,c,,"BDOS function 45 (F_ERRMODE) - Set action on hardware error, E = 255.Error code is returned in H, no error message is printed."
 0x152a,0x152a,c,,"BDOS 26, Entered with C=1Ah, DE=address. Set the Direct Memory Access address; a pointer to where CP/M should read or write data. Initially used for the transfer of 128-byte records between memory and disc, but over the years has gained many more functions."
 
@@ -62,9 +87,9 @@
 ;db "   Built in Commands are :-",0Dh,0Ah,"$"
 0x11a1,0x11bf,s,BUILTIN_MSG
 ;db "Key No.(0-79),Char(0-254) :$"
-0x1224,0x1240,s,KEY_PROMPT
+0x1224,0x123F,s,KEY_PROMPT
 ;db "Mode No.(0-2) :$"
-0x12ab,0x12bb,s,MODE_PROMPT
+0x12ab,0x12ba,s,MODE_PROMPT
 ;db "Language No.(0-7) :$"
 0x12e3,0x12f7,s,LANG_PROMPT
 

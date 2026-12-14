@@ -38,7 +38,7 @@ C_113E:                               ; XREF: 0x10EE
     LD B,0x7e                         ;0x1141:   06 7e  ".~"  
 ;--------------------------------------
 C_1143:                               ; XREF: 0x10F3 
-    LD DE,C_1281                      ;0x1143:   11 81 12  "..."  
+    LD DE,ASK_FOR_MODE                ;0x1143:   11 81 12  "..."  
     LD (HL),D                         ;0x1146:   72  "r" 
     LD (DE),A                         ;0x1147:   12  "." 
 ;--------------------------------------
@@ -84,8 +84,11 @@ C_1168:                               ; XREF: 0x1113
 C_116F:                               ; XREF: 0x111A 
     INC DE                            ;0x116f:   13  "." 
     RST 8                             ;0x1170:   cf  "." 
-    INC DE                            ;0x1171:   13  "." 
-    CALL nz,0x6a20                    ;0x1172:   c4 20 6a  ". j" 
+;--------------------------------------
+RST8_DATA_1171:                       ; XREF: 
+    DEFB 0x13                         ;0x1171:   0x13
+    DEFB 0xc4                         ;0x1172:   ('D') + 0x80
+    JR nz, $+108                      ;0x1173:   20 6a  " j" 
     INC D                             ;0x1175:   14  "." 
     LD D,H                            ;0x1176:   54  "T" 
 ;--------------------------------------
@@ -160,7 +163,7 @@ C_11F5:                               ; XREF: 0x11B9
     LD HL,KM_SET_SHIFT                ;0x11fc:   21 2d bb  "!-."  
 ;--------------------------------------
 C_11FF:                               ; XREF: 0x11F5 
-    LD (STORE_REG),HL                 ;0x11ff:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x11ff:   22 51 12  ""Q."  
     LD A,0x50                         ;0x1202:   3e 50  ">P"  
     LD (0xc86),A                      ;0x1204:   32 86 0c  "2.."  
     LD DE,KEY_PROMPT                  ;0x1207:   11 24 12  ".$."   - References: "Key No.(0-79),Char(0-254) :"
@@ -176,12 +179,13 @@ C_1214:                               ; XREF: 0x11A9
     RET z                             ;0x121c:   c8  "." 
     LD B,A                            ;0x121d:   47  "G" 
     LD A,(TMP_BYTE_STORE)             ;0x121e:   3a ad 13  ":.."  
-    JP C_1240                         ;0x1221:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x1221:   c3 40 12  ".@." 
 ;--------------------------------------
 KEY_PROMPT:                           ; XREF: 0x1207 
     DEFB "Key No.(0-79),Char(0-254) :", 0x24  ;0x1224:   0x1224 to 0x1242
 ;--------------------------------------
-C_1240:                               ; XREF: 0x1221 
+SETUP_USERF:                          ; XREF: 0x1221 
+; addr 0x1 is WARM BOOT. Adding 0x57 gets us to USERF. On the CPC6128 USERF is used for calling the firmware and extended BIOS routines in bank 0. This routine self-modifies the call at 0x124e for this. The two bytes after this are the actual AMSDOS bios entry locations - see XREFs. (Nasty, hack, hate it 1/10)
     PUSH HL                           ;0x1240:   e5  "." 
     PUSH DE                           ;0x1241:   d5  "." 
     LD HL,(0x1)                       ;0x1242:   2a 01 00  "*.."  
@@ -190,22 +194,27 @@ C_1240:                               ; XREF: 0x1221
     LD (0x124f),HL                    ;0x1249:   22 4f 12  ""O."  
     POP DE                            ;0x124c:   d1  "." 
     POP HL                            ;0x124d:   e1  "." 
+;--------------------------------------
+:                                     ; XREF: 
+; This call is modified by the LD (0x124f),HL operand just above.
     CALL 0x0                          ;0x124e:   cd 00 00  "..." 
 ;--------------------------------------
-STORE_REG:                            ; XREF: 0x1446 0x1387 0x13D2 0x1495 0x13FA 0x11FF 
+FIRMWARE_ROUTINE_ADDR:                ; XREF: 0x1446 0x1387 0x13D2 0x1495 0x13FA 0x11FF 
     DEFB 0x0                          ;0x1251:   0x0
     DEFB 0x0                          ;0x1252:   0x0
 ;--------------------------------------
 C_1253:                               ; XREF: 
     RET                               ;0x1253:   c9  "." 
-    CALL C_15E9                       ;0x1254:   cd e9 15  "..." 
+;--------------------------------------
+MODE_CMD:                             ; XREF: 
+    CALL CHECK_FOR_OFF_MAYBE           ;0x1254:   cd e9 15  "..." 
     LD A,C                            ;0x1257:   79  "y" 
     CP 1                              ;0x1258:   fe 01  ".." 
-    JP nz,C_1262                      ;0x125a:   c2 62 12  ".b." 
-    CALL C_1281                       ;0x125d:   cd 81 12  "..." 
+    JP nz,DO_DISABLE_25_LINE           ;0x125a:   c2 62 12  ".b." 
+    CALL ASK_FOR_MODE                 ;0x125d:   cd 81 12  "..." 
     JR C_1265                         ;0x1260:   18 03  ".." 
 ;--------------------------------------
-C_1262:                               ; XREF: 0x125A 
+DO_DISABLE_25_LINE:                   ; XREF: 0x125A 
     CALL C_1272                       ;0x1262:   cd 72 12  ".r." 
 ;--------------------------------------
 C_1265:                               ; XREF: 0x1260 
@@ -213,7 +222,7 @@ C_1265:                               ; XREF: 0x1260
 ;--------------------------------------
 C_1268:                               ; XREF: 0x1236 
     CALL SUB_PRINT                    ;0x1268:   cd 75 12  ".u." 
-    JP C_12BB                         ;0x126b:   c3 bb 12  "..." 
+    JP CALL_SCR_GET_MODE              ;0x126b:   c3 bb 12  "..." 
 ;--------------------------------------
 SET_SCREEN_MODE_STR:                  ; XREF: 0x1265 
 ; This is ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2).
@@ -245,7 +254,7 @@ ENABLE_25_LINE:                       ; XREF:
     DEFB 0x31                         ;0x127f:   "1"
     INC H                             ;0x1280:   24  "$" 
 ;--------------------------------------
-C_1281:                               ; XREF: 0x1143 
+ASK_FOR_MODE:                         ; XREF: 0x1143 
     LD DE,ENABLE_25_LINE              ;0x1281:   11 7e 12  ".~."  
     JP SUB_PRINT                      ;0x1284:   c3 75 12  ".u." 
     LD A,3                            ;0x1287:   3e 03  ">."  
@@ -261,7 +270,7 @@ C_1294:                               ; XREF: 0x12E0
     LD (C_12A9),A                     ;0x129b:   32 a9 12  "2.."  
     LD DE,SET_MODE_AND_LANG           ;0x129e:   11 a7 12  "..."  
     CALL SUB_PRINT                    ;0x12a1:   cd 75 12  ".u." 
-    JP C_12BB                         ;0x12a4:   c3 bb 12  "..." 
+    JP CALL_SCR_GET_MODE              ;0x12a4:   c3 bb 12  "..." 
 ;--------------------------------------
 SET_MODE_AND_LANG:                    ; XREF: 0x129E 
 ; This is ESC 3 <mode> — Set screen mode (CHR$(32) = Mode 0, CHR$(33) = Mode 1, CHR$(34) = Mode 2). Mode is set at 0x129B
@@ -277,19 +286,27 @@ C_12A9:                               ; XREF: 0x129B
 MODE_PROMPT:                          ; XREF: 0x128C 
     DEFB "Mode No.(0-2) :", 0x24      ;0x12ab:   0x12ab to 0x12bd
 ;--------------------------------------
-C_12BB:                               ; XREF: 0x126B 
+CALL_SCR_GET_MODE:                    ; XREF: 0x126B 
     LD HL,(0x1)                       ;0x12bb:   2a 01 00  "*.."  
     LD DE,0x57                        ;0x12be:   11 57 00  ".W."  
     ADD HL,DE                         ;0x12c1:   19  "." 
     LD (0x12c6),HL                    ;0x12c2:   22 c6 12  "".."  
     CALL 0x0                          ;0x12c5:   cd 00 00  "..." 
-    LD DE,0xd9bc                      ;0x12c8:   11 bc d9  "..."  
+;--------------------------------------
+REF_SCR_GET_MODE:                     ; XREF: 
+; 0xbc11 - Gets the current screen mode. Return values are complicated. Why it just can't be A=Mode, I'll never know.
+    DEFB 0xbc11                       ;0x12c8:   
+;--------------------------------------
+:                                     ; XREF: 
+    EXX                               ;0x12ca:   d9  "." 
     LD C,0x8c                         ;0x12cb:   0e 8c  ".."  
     OR C                              ;0x12cd:   b1  "." 
     LD C,A                            ;0x12ce:   4f  "O" 
     OUT (C),C                         ;0x12cf:   ed 49  ".I" 
     EXX                               ;0x12d1:   d9  "." 
     RET                               ;0x12d2:   c9  "." 
+;--------------------------------------
+LANGUAGE_CMD:                         ; XREF: 
     LD A,8                            ;0x12d3:   3e 08  ">."  
     LD (0xc86),A                      ;0x12d5:   32 86 0c  "2.."  
     LD DE,LANG_PROMPT                 ;0x12d8:   11 e3 12  "..."   - References: "Language No.(0-7) :"
@@ -391,7 +408,7 @@ FOREGROUND_COLOUR_NUMBER:             ; XREF: 0x1348
 ;--------------------------------------
 INK_CMD:                              ; XREF: 
     LD HL,SCR_SET_INK                 ;0x1384:   21 32 bc  "!2."  
-    LD (STORE_REG),HL                 ;0x1387:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x1387:   22 51 12  ""Q."  
     LD A,0x10                         ;0x138a:   3e 10  ">."  
     LD (0xc86),A                      ;0x138c:   32 86 0c  "2.."  
     LD DE,COLOUR_PROMPT               ;0x138f:   11 ae 13  "..."   - References: "Ink No.(0-15),Colour No.(0-26) :"
@@ -408,7 +425,7 @@ INK_CMD:                              ; XREF:
     LD A,(TMP_BYTE_STORE)             ;0x13a7:   3a ad 13  ":.."  
 ;--------------------------------------
 C_13AA:                               ; XREF: 0x135A 
-    JP C_1240                         ;0x13aa:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x13aa:   c3 40 12  ".@." 
 ;--------------------------------------
 TMP_BYTE_STORE:                       ; XREF: 0x14A7 0x13A7 0x14EA 0x1211 0x1399 0x121E 
     DEFB 0x0                          ;0x13ad:   0x0
@@ -418,21 +435,21 @@ COLOUR_PROMPT:                        ; XREF: 0x138F
 ;--------------------------------------
 PEN_CMD:                              ; XREF: 
     LD HL,TXT_SET_PEN                 ;0x13cf:   21 90 bb  "!.."  
-    LD (STORE_REG),HL                 ;0x13d2:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x13d2:   22 51 12  ""Q."  
     LD A,0x10                         ;0x13d5:   3e 10  ">."  
     LD (0xc86),A                      ;0x13d7:   32 86 0c  "2.."  
     LD DE,PEN_PROMPT                  ;0x13da:   11 e7 13  "..."   - References: "Pen No.(0-15) :"
     CALL 0x7ab                        ;0x13dd:   cd ab 07  "..." 
     CALL 0xc52                        ;0x13e0:   cd 52 0c  ".R." 
     RET z                             ;0x13e3:   c8  "." 
-    JP C_1240                         ;0x13e4:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x13e4:   c3 40 12  ".@." 
 ;--------------------------------------
 PEN_PROMPT:                           ; XREF: 0x13DA 
     DEFB "Pen No.(0-15) :", 0x24      ;0x13e7:   0x13e7 to 0x13f9
 ;--------------------------------------
 PAPER_CMD:                            ; XREF: 
     LD HL,TXT_SET_PAPER               ;0x13f7:   21 96 bb  "!.."  
-    LD (STORE_REG),HL                 ;0x13fa:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x13fa:   22 51 12  ""Q."  
     LD A,0x10                         ;0x13fd:   3e 10  ">."  
     LD (0xc86),A                      ;0x13ff:   32 86 0c  "2.."  
     LD DE,PAPER_PROMPT                ;0x1402:   11 0f 14  "..."   - References: "Paper No.(0-15) :"
@@ -441,7 +458,7 @@ PAPER_CMD:                            ; XREF:
 C_1408:                               ; XREF: 0x13CC 
     CALL 0xc52                        ;0x1408:   cd 52 0c  ".R." 
     RET z                             ;0x140b:   c8  "." 
-    JP C_1240                         ;0x140c:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x140c:   c3 40 12  ".@." 
 ;--------------------------------------
 PAPER_PROMPT:                         ; XREF: 0x1402 
     DEFB "Paper No.(0-15) :", 0x24    ;0x140f:   0x140f to 0x1423
@@ -457,10 +474,10 @@ BORDER_CMD:                           ; XREF: 0x114B
     CALL 0xc52                        ;0x143f:   cd 52 0c  ".R." 
     RET z                             ;0x1442:   c8  "." 
     LD HL,SCR_SET_BORDER              ;0x1443:   21 38 bc  "!8."  
-    LD (STORE_REG),HL                 ;0x1446:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x1446:   22 51 12  ""Q."  
     LD B,A                            ;0x1449:   47  "G" 
     LD C,B                            ;0x144a:   48  "H" 
-    JP C_1240                         ;0x144b:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x144b:   c3 40 12  ".@." 
     DI                                ;0x144e:   f3  "." 
     LD HL,SETLST                      ;0x144f:   21 5d 14  "!]."  
     LD DE,0xc100                      ;0x1452:   11 00 c1  "..."  
@@ -495,7 +512,7 @@ PRINTER_STRING:                       ; XREF: 0x146F
 ;--------------------------------------
 C_1492:                               ; XREF: 
     LD HL,KM_SET_EXPAND               ;0x1492:   21 0f bb  "!.."  
-    LD (STORE_REG),HL                 ;0x1495:   22 51 12  ""Q."  
+    LD (FIRMWARE_ROUTINE_ADDR),HL     ;0x1495:   22 51 12  ""Q."  
     LD A,0xff                         ;0x1498:   3e ff  ">."  
     LD (0xc86),A                      ;0x149a:   32 86 0c  "2.."  
     LD DE,EXP_PROMPT                  ;0x149d:   11 0b 15  "..."   - References: "Exp No.(128-159),String :"
@@ -561,7 +578,7 @@ C_14E3:                               ; XREF: 0x14D0
     LD HL,0xc100                      ;0x14e7:   21 00 c1  "!.."  
     LD A,(TMP_BYTE_STORE)             ;0x14ea:   3a ad 13  ":.."  
     LD B,A                            ;0x14ed:   47  "G" 
-    JP C_1240                         ;0x14ee:   c3 40 12  ".@." 
+    JP SETUP_USERF                    ;0x14ee:   c3 40 12  ".@." 
 ;--------------------------------------
 C_14F1:                               ; XREF: 0x14AA 
     LD HL,(0xd6c)                     ;0x14f1:   2a 6c 0d  "*l."  
@@ -601,7 +618,7 @@ C_1525:                               ; XREF: 0x1671
     POP BC                            ;0x152f:   c1  "." 
     POP DE                            ;0x1530:   d1  "." 
     RET                               ;0x1531:   c9  "." 
-    CALL C_15E9                       ;0x1532:   cd e9 15  "..." 
+    CALL CHECK_FOR_OFF_MAYBE           ;0x1532:   cd e9 15  "..." 
     LD A,C                            ;0x1535:   79  "y" 
     CP 1                              ;0x1536:   fe 01  ".." 
     JR nz,C_1562                      ;0x1538:   20 28  " (" 
@@ -705,7 +722,8 @@ LPRINT:                               ; XREF: 0x15A0
 LPRINT_PROMPT:                        ; XREF: 0x15C0 
     DEFB "Lprint filename : ", 0x24   ;0x15d6:   0x15d6 to 0x15eb
 ;--------------------------------------
-C_15E9:                               ; XREF: 0x1254 
+CHECK_FOR_OFF_MAYBE:                  ; XREF: 0x1254 
+; No idea what the first call does, but its checking HL for OFF so... *shrug*, but C=1 otherwise C=0 if OFF
     CALL 0xa41                        ;0x15e9:   cd 41 0a  ".A." 
     LD C,1                            ;0x15ec:   0e 01  ".."  
     RET z                             ;0x15ee:   c8  "." 
@@ -1487,7 +1505,7 @@ C_1A8B:                               ; XREF: 0x1A81
     CALL PRINT_STRING_MISC            ;0x1a8e:   cd 09 16  "..." 
 ;--------------------------------------
 C_1A91:                               ; XREF: 0x1A89 
-    LD DE,D_20B7                      ;0x1a91:   11 b7 20  ".. "  
+    LD DE,CRLFLF_STR                  ;0x1a91:   11 b7 20  ".. "  
     JP PRINT_STRING_MISC              ;0x1a94:   c3 09 16  "..." 
 ;--------------------------------------
 DRIVE_SEARCH_PATH_MSG:                ; XREF: 0x19D0 
@@ -2227,7 +2245,7 @@ C_1FA3:                               ; XREF: 0x1F4F
     ; C=Function number, DE=Argument, return varies 
     POP AF                            ;0x1fbd:   f1  "." 
     CALL C_1FD7                       ;0x1fbe:   cd d7 1f  "..." 
-    LD DE,D_20B7                      ;0x1fc1:   11 b7 20  ".. "  
+    LD DE,CRLFLF_STR                  ;0x1fc1:   11 b7 20  ".. "  
     JP PRINT_STRING_MISC              ;0x1fc4:   c3 09 16  "..." 
 ;--------------------------------------
 D_1FC7:                               ; XREF: 0x1EA3 0x1E96 
@@ -2293,7 +2311,7 @@ C_2009:                               ; XREF: 0x2004
     JR nz,C_2017                      ;0x2011:   20 04  " ." 
     LD A,H                            ;0x2013:   7c  "|" 
     OR A                              ;0x2014:   b7  "." 
-    JR z,D_2020                       ;0x2015:   28 09  "(." 
+    JR z,C_2020                       ;0x2015:   28 09  "(." 
 ;--------------------------------------
 C_2017:                               ; XREF: 0x2011 
     POP AF                            ;0x2017:   f1  "." 
@@ -2304,30 +2322,23 @@ C_2017:                               ; XREF: 0x2011
     POP AF                            ;0x201e:   f1  "." 
     RET                               ;0x201f:   c9  "." 
 ;--------------------------------------
-D_2020:                               ; XREF: 0x2146 0x20BD 0x1756 
-    DEFB 0x3e                         ;0x2020:   ">"
-    DEFB 0x20                         ;0x2021:   " "
-    DEFB 0x5f                         ;0x2022:   "_"
-    DEFB 0xe                          ;0x2023:   0xe
-    DEFB 0x2                          ;0x2024:   0x2
-    DEFB 0xcd                         ;0x2025:   ('M') + 0x80
-    DEFB 0x5                          ;0x2026:   0x5
-    DEFB 0x0                          ;0x2027:   0x0
-    DEFB 0xf1                         ;0x2028:   ('q') + 0x80
+C_2020:                               ; XREF: 0x2146 0x20BD 0x1756 
+; Print a space
+    LD A,0x20                         ;0x2020:   3e 20  "> "  
+    LD E,A                            ;0x2022:   5f  "_" 
+    LD C,2                            ;0x2023:   0e 02  ".."  
+    CALL CPM_BDOS                     ;0x2025:   cd 05 00  "..." 
+    ; C=Function number, DE=Argument, return varies 
+    POP AF                            ;0x2028:   f1  "." 
 ;--------------------------------------
-D_2029:                               ; XREF: 0x12B6 
-    DEFB 0xf1                         ;0x2029:   ('q') + 0x80
-    DEFB 0xc9                         ;0x202a:   ('I') + 0x80
-    DEFB 0x11                         ;0x202b:   0x11
-    DEFB 0xb4                         ;0x202c:   ('4') + 0x80
-    DEFB 0x20                         ;0x202d:   " "
-    DEFB 0xe                          ;0x202e:   0xe
-    DEFB 0x9                          ;0x202f:   0x9
-    DEFB 0xcd                         ;0x2030:   ('M') + 0x80
-    DEFB 0x5                          ;0x2031:   0x5
-    DEFB 0x0                          ;0x2032:   0x0
-    DEFB 0xe                          ;0x2033:   0xe
-    DEFB 0xf                          ;0x2034:   0xf
+C_2029:                               ; XREF: 0x12B6 
+    POP AF                            ;0x2029:   f1  "." 
+    RET                               ;0x202a:   c9  "." 
+    LD DE,CRLF_STR                    ;0x202b:   11 b4 20  ".. "  
+    LD C,9                            ;0x202e:   0e 09  ".."  
+    CALL CPM_BDOS                     ;0x2030:   cd 05 00  "..." 
+    ; C=Function number, DE=Argument, return varies 
+    LD C,15                           ;0x2033:   0e 0f  ".."  
 ;--------------------------------------
 C_2035:                               ; XREF: 0x1FD2 
     LD B,0                            ;0x2035:   06 00  ".."  
@@ -2356,7 +2367,7 @@ C_2049:                               ; XREF: 0x2040
     JP PRINT_STRING_MISC              ;0x2055:   c3 09 16  "..." 
 ;--------------------------------------
 C_2058:                               ; XREF: 0x2050 
-    LD DE,D_20B4                      ;0x2058:   11 b4 20  ".. "  
+    LD DE,CRLF_STR                    ;0x2058:   11 b4 20  ".. "  
     LD C,9                            ;0x205b:   0e 09  ".."  
     JP PRINT_STRING_MISC              ;0x205d:   c3 09 16  "..." 
 ;--------------------------------------
@@ -2382,7 +2393,7 @@ C_2076:                               ; XREF: 0x206D
     LD A,B                            ;0x207a:   78  "x" 
     OR A                              ;0x207b:   b7  "." 
     RET z                             ;0x207c:   c8  "." 
-    LD DE,D_20B4                      ;0x207d:   11 b4 20  ".. "  
+    LD DE,CRLF_STR                    ;0x207d:   11 b4 20  ".. "  
     JP PRINT_STRING_MISC              ;0x2080:   c3 09 16  "..." 
 ;--------------------------------------
 C_2083:                               ; XREF: 0x206F 
@@ -2421,16 +2432,19 @@ C_20A0:                               ; XREF: 0x20B2
     INC HL                            ;0x20b1:   23  "#" 
     JR C_20A0                         ;0x20b2:   18 ec  ".." 
 ;--------------------------------------
-D_20B4:                               ; XREF: 0x2058 0x20E5 0x202B 0x207D 
+CRLF_STR:                             ; XREF: 0x2058 0x20E5 0x202B 0x207D 
     DEFB 0xd                          ;0x20b4:   0xd
     DEFB 0xa                          ;0x20b5:   0xa
     DEFB 0x24                         ;0x20b6:   "$"
 ;--------------------------------------
-D_20B7:                               ; XREF: 0x1A91 0x1FC1 
+CRLFLF_STR:                           ; XREF: 0x1A91 0x1FC1 
     DEFB 0xd                          ;0x20b7:   0xd
     DEFB 0xa                          ;0x20b8:   0xa
     DEFB 0xa                          ;0x20b9:   0xa
     DEFB 0x24                         ;0x20ba:   "$"
+;--------------------------------------
+D_20BB:                               ; XREF: 
+; maybe not used?
     DEFB 0x20                         ;0x20bb:   " "
     DEFB 0x20                         ;0x20bc:   " "
     DEFB 0x3a                         ;0x20bd:   ":"
@@ -2449,7 +2463,7 @@ C_20C8:                               ; XREF: 0x20E2
     PUSH BC                           ;0x20c8:   c5  "." 
     LD HL,0xc000                      ;0x20c9:   21 00 c0  "!.."  
     LD A,C                            ;0x20cc:   79  "y" 
-    LD (D_2167),A                     ;0x20cd:   32 67 21  "2g!"  
+    LD (ROM_SLOT_NUMBER),A            ;0x20cd:   32 67 21  "2g!"  
     CALL READ_UPPER_ROM               ;0x20d0:   cd 72 21  ".r!" 
     CP 0x47                           ;0x20d3:   fe 47  ".G" 
     JP nz,C_20E0                      ;0x20d5:   c2 e0 20  ".. " 
@@ -2465,7 +2479,7 @@ C_20E1:                               ; XREF: 0x20DE
     DEC C                             ;0x20e1:   0d  "." 
     JR nz,C_20C8                      ;0x20e2:   20 e4  " ." 
     PUSH BC                           ;0x20e4:   c5  "." 
-    LD DE,D_20B4                      ;0x20e5:   11 b4 20  ".. "  
+    LD DE,CRLF_STR                    ;0x20e5:   11 b4 20  ".. "  
     CALL PRINT_STRING_MISC            ;0x20e8:   cd 09 16  "..." 
     POP BC                            ;0x20eb:   c1  "." 
     LD A,B                            ;0x20ec:   78  "x" 
@@ -2483,7 +2497,7 @@ C_2114:                               ; XREF: 0x20D8
     LD HL,0xc100                      ;0x2114:   21 00 c1  "!.."  
 ;--------------------------------------
 C_2117:                               ; XREF: 0x2140 
-    CALL C_2168                       ;0x2117:   cd 68 21  ".h!" 
+    CALL PREP_FOR_ROM_LOAD            ;0x2117:   cd 68 21  ".h!" 
     CP 0xff                           ;0x211a:   fe ff  ".." 
     RET z                             ;0x211c:   c8  "." 
     PUSH HL                           ;0x211d:   e5  "." 
@@ -2493,7 +2507,7 @@ C_2120:                               ; XREF: 0x2131
     PUSH HL                           ;0x2120:   e5  "." 
     PUSH BC                           ;0x2121:   c5  "." 
     NOP                               ;0x2122:   00  "." 
-    CALL C_2168                       ;0x2123:   cd 68 21  ".h!" 
+    CALL PREP_FOR_ROM_LOAD            ;0x2123:   cd 68 21  ".h!" 
     NOP                               ;0x2126:   00  "." 
     NOP                               ;0x2127:   00  "." 
     LD C,2                            ;0x2128:   0e 02  ".."  
@@ -2538,19 +2552,19 @@ C_2150:                               ; XREF: 0x2158
 ;--------------------------------------
 C_215B:                               ; XREF: 0x2155 
     LD A,0xc3                         ;0x215b:   3e c3  ">."  
-    LD HL,D_218E                      ;0x215d:   21 8e 21  "!.!"  
+    LD HL,SCAN_FOR_ACCESSORY_ROMS     ;0x215d:   21 8e 21  "!.!"  
     LD (0x5bc),A                      ;0x2160:   32 bc 05  "2.."  
     LD (0x5bd),HL                     ;0x2163:   22 bd 05  "".."  
 ;--------------------------------------
 C_2166:                               ; XREF: 0x2144 
     RET                               ;0x2166:   c9  "." 
 ;--------------------------------------
-D_2167:                               ; XREF: 0x21A1 0x21A5 0x2228 0x2169 0x20CD 0x2191 
+ROM_SLOT_NUMBER:                      ; XREF: 0x21A1 0x21A5 0x2228 0x2169 0x20CD 0x2191 
     DEFB 0x0                          ;0x2167:   0x0
 ;--------------------------------------
-C_2168:                               ; XREF: 0x2117 
+PREP_FOR_ROM_LOAD:                    ; XREF: 0x2117 
     PUSH BC                           ;0x2168:   c5  "." 
-    LD A,(D_2167)                     ;0x2169:   3a 67 21  ":g!"  
+    LD A,(ROM_SLOT_NUMBER)            ;0x2169:   3a 67 21  ":g!"  
     LD C,A                            ;0x216c:   4f  "O" 
     CALL READ_UPPER_ROM               ;0x216d:   cd 72 21  ".r!" 
     POP BC                            ;0x2170:   c1  "." 
@@ -2581,55 +2595,57 @@ READ_UPPER_ROM:                       ; XREF: 0x203B
     POP BC                            ;0x218c:   c1  "." 
     RET                               ;0x218d:   c9  "." 
 ;--------------------------------------
-D_218E:                               ; XREF: 0x215D 
-    DEFB 0xe5                         ;0x218e:   ('e') + 0x80
-    DEFB 0x3e                         ;0x218f:   ">"
-    DEFB 0xf                          ;0x2190:   0xf
-    DEFB 0x32                         ;0x2191:   "2"
-    DEFB 0x67                         ;0x2192:   "g"
-    DEFB 0x21                         ;0x2193:   "!"
+SCAN_FOR_ACCESSORY_ROMS:              ; XREF: 0x215D 
+; This starts at ROM 15 and works down the list
+    PUSH HL                           ;0x218e:   e5  "." 
+    LD A,15                           ;0x218f:   3e 0f  ">."  
+    LD (ROM_SLOT_NUMBER),A            ;0x2191:   32 67 21  "2g!"  
 ;--------------------------------------
-C_2194:                               ; XREF: 0x21A9 
+CHECK_FOR_GRAD_ACCESSORY_ROM:         ; XREF: 0x21A9 
+; This checks that the ROM starts with the letter G (0x47)
     LD HL,0xc000                      ;0x2194:   21 00 c0  "!.."  
-    CALL C_2168                       ;0x2197:   cd 68 21  ".h!" 
+    CALL PREP_FOR_ROM_LOAD            ;0x2197:   cd 68 21  ".h!" 
     CP 0x47                           ;0x219a:   fe 47  ".G" 
-    JR nz,C_21A1                      ;0x219c:   20 03  " ." 
-    CALL C_21B2                       ;0x219e:   cd b2 21  "..!" 
+    JR nz,DEC_ROM_NUMBER              ;0x219c:   20 03  " ." 
+    CALL LOAD_ROM_INIT_CODE           ;0x219e:   cd b2 21  "..!" 
 ;--------------------------------------
-C_21A1:                               ; XREF: 0x219C 
-    LD A,(D_2167)                     ;0x21a1:   3a 67 21  ":g!"  
+DEC_ROM_NUMBER:                       ; XREF: 0x219C 
+    LD A,(ROM_SLOT_NUMBER)            ;0x21a1:   3a 67 21  ":g!"  
     DEC A                             ;0x21a4:   3d  "=" 
-    LD (D_2167),A                     ;0x21a5:   32 67 21  "2g!"  
+    LD (ROM_SLOT_NUMBER),A            ;0x21a5:   32 67 21  "2g!"  
     OR A                              ;0x21a8:   b7  "." 
-    JR nz,C_2194                      ;0x21a9:   20 e9  " ." 
+    JR nz,CHECK_FOR_GRAD_ACCESSORY_ROM           ;0x21a9:   20 e9  " ." 
     LD DE,0xdae                       ;0x21ab:   11 ae 0d  "..."  
     POP HL                            ;0x21ae:   e1  "." 
     JP 0x5bf                          ;0x21af:   c3 bf 05  "..." 
 ;--------------------------------------
-C_21B2:                               ; XREF: 0x219E 
+LOAD_ROM_INIT_CODE:                   ; XREF: 0x219E 
     LD HL,0xc070                      ;0x21b2:   21 70 c0  "!p."  
     LD DE,0x3f70                      ;0x21b5:   11 70 3f  ".p?"  
     LD BC,0x200                       ;0x21b8:   01 00 02  "..."  
 ;--------------------------------------
-C_21BB:                               ; XREF: 0x21C4 
-    CALL C_2168                       ;0x21bb:   cd 68 21  ".h!" 
+COPY_INIT_CODE:                       ; XREF: 0x21C4 
+    CALL PREP_FOR_ROM_LOAD            ;0x21bb:   cd 68 21  ".h!" 
     LD (DE),A                         ;0x21be:   12  "." 
     INC DE                            ;0x21bf:   13  "." 
     INC HL                            ;0x21c0:   23  "#" 
     DEC BC                            ;0x21c1:   0b  "." 
     LD A,C                            ;0x21c2:   79  "y" 
     OR B                              ;0x21c3:   b0  "." 
-    JR nz,C_21BB                      ;0x21c4:   20 f5  " ." 
+    JR nz,COPY_INIT_CODE              ;0x21c4:   20 f5  " ." 
+;--------------------------------------
+FIND_ENTRY:                           ; XREF: 
+; 0xDAE is a buffer holding the name being searched for, ie a program in the accessory ROM. The SEARCH_ROM_DIRECTORY return 0xFE if not found.
     LD HL,0x4000                      ;0x21c6:   21 00 40  "!.@"  
     LD DE,0xdae                       ;0x21c9:   11 ae 0d  "..."  
     LD B,0                            ;0x21cc:   06 00  ".."  
-    CALL C_222E                       ;0x21ce:   cd 2e 22  ".."" 
+    CALL SEARCH_ROM_DIRECTORY           ;0x21ce:   cd 2e 22  ".."" 
     CP 0xfe                           ;0x21d1:   fe fe  ".." 
     RET z                             ;0x21d3:   c8  "." 
     PUSH AF                           ;0x21d4:   f5  "." 
     LD C,0                            ;0x21d5:   0e 00  ".."  
     LD HL,0xdae                       ;0x21d7:   21 ae 0d  "!.."  
-    CALL C_21EC                       ;0x21da:   cd ec 21  "..!" 
+    CALL SKIP_TO_END_OF_NAME           ;0x21da:   cd ec 21  "..!" 
     POP AF                            ;0x21dd:   f1  "." 
     PUSH AF                           ;0x21de:   f5  "." 
     PUSH BC                           ;0x21df:   c5  "." 
@@ -2637,12 +2653,12 @@ C_21BB:                               ; XREF: 0x21C4
     LD A,(HL)                         ;0x21e3:   7e  "~" 
     POP BC                            ;0x21e4:   c1  "." 
     CP C                              ;0x21e5:   b9  "." 
-    JR z,C_2205                       ;0x21e6:   28 1d  "(." 
+    JR z,MAKE_JP_CODE                 ;0x21e6:   28 1d  "(." 
     POP AF                            ;0x21e8:   f1  "." 
     LD A,0xfe                         ;0x21e9:   3e fe  ">."  
     RET                               ;0x21eb:   c9  "." 
 ;--------------------------------------
-C_21EC:                               ; XREF: 0x21DA 
+SKIP_TO_END_OF_NAME:                  ; XREF: 0x21DA 
     LD A,(HL)                         ;0x21ec:   7e  "~" 
     CP 0x20                           ;0x21ed:   fe 20  ". " 
     RET z                             ;0x21ef:   c8  "." 
@@ -2650,7 +2666,7 @@ C_21EC:                               ; XREF: 0x21DA
     RET z                             ;0x21f2:   c8  "." 
     INC HL                            ;0x21f3:   23  "#" 
     INC C                             ;0x21f4:   0c  "." 
-    JR C_21EC                         ;0x21f5:   18 f5  ".." 
+    JR SKIP_TO_END_OF_NAME            ;0x21f5:   18 f5  ".." 
 ;--------------------------------------
 C_21F7:                               ; XREF: 0x21E0 
     LD HL,0x400d                      ;0x21f7:   21 0d 40  "!.@"  
@@ -2664,40 +2680,33 @@ C_2201:                               ; XREF: 0x2202
     DJNZ C_2201                       ;0x2202:   10 fd  ".." 
     RET                               ;0x2204:   c9  "." 
 ;--------------------------------------
-C_2205:                               ; XREF: 0x21E6 
+MAKE_JP_CODE:                         ; XREF: 0x21E6 
     POP AF                            ;0x2205:   f1  "." 
     LD (0x5000),A                     ;0x2206:   32 00 50  "2.P"  
     LD A,0xc3                         ;0x2209:   3e c3  ">."  
-    LD HL,D_2217                      ;0x220b:   21 17 22  "!.""  
+    LD HL,C_2217                      ;0x220b:   21 17 22  "!.""  
     LD (0x913),A                      ;0x220e:   32 13 09  "2.."  
     LD (0x914),HL                     ;0x2211:   22 14 09  "".."  
     JP 0x889                          ;0x2214:   c3 89 08  "..." 
 ;--------------------------------------
-D_2217:                               ; XREF: 0x220B 
-    DEFB 0x3a                         ;0x2217:   ":"
-    DEFB 0x0                          ;0x2218:   0x0
-    DEFB 0x50                         ;0x2219:   "P"
-    DEFB 0x21                         ;0x221a:   "!"
-    DEFB 0x9                          ;0x221b:   0x9
-    DEFB 0x40                         ;0x221c:   "@"
-    DEFB 0x11                         ;0x221d:   0x11
-    DEFB 0x10                         ;0x221e:   0x10
-    DEFB 0x0                          ;0x221f:   0x0
-    DEFB 0x47                         ;0x2220:   "G"
-    DEFB 0xfe                         ;0x2221:   ('~') + 0x80
-    DEFB 0x0                          ;0x2222:   0x0
-    DEFB 0x28                         ;0x2223:   "("
-    DEFB 0x3                          ;0x2224:   0x3
+C_2217:                               ; XREF: 0x220B 
+    LD A,(0x5000)                     ;0x2217:   3a 00 50  ":.P"  
+    LD HL,0x4009                      ;0x221a:   21 09 40  "!.@"  
+    LD DE,0x10                        ;0x221d:   11 10 00  "..."  
+    LD B,A                            ;0x2220:   47  "G" 
+    CP 0                              ;0x2221:   fe 00  ".." 
+    JR z,C_2228                       ;0x2223:   28 03  "(." 
 ;--------------------------------------
 C_2225:                               ; XREF: 0x2226 
     ADD HL,DE                         ;0x2225:   19  "." 
     DJNZ C_2225                       ;0x2226:   10 fd  ".." 
 ;--------------------------------------
 C_2228:                               ; XREF: 0x2223 
-    LD A,(D_2167)                     ;0x2228:   3a 67 21  ":g!"  
+    LD A,(ROM_SLOT_NUMBER)            ;0x2228:   3a 67 21  ":g!"  
     JP 0x3f70                         ;0x222b:   c3 70 3f  ".p?" 
 ;--------------------------------------
-C_222E:                               ; XREF: 0x21CE 
+SEARCH_ROM_DIRECTORY:                 ; XREF: 0x21CE 
+; This searches the directory in the RAM image at &4000 for the asked for name and returns the entry index in A, or &FE for 'not found'.
     PUSH DE                           ;0x222e:   d5  "." 
     LD C,0                            ;0x222f:   0e 00  ".."  
     LD A,(DE)                         ;0x2231:   1a  "." 
@@ -2705,24 +2714,24 @@ C_222E:                               ; XREF: 0x21CE
     JR z,C_224D                       ;0x2233:   28 18  "(." 
     INC HL                            ;0x2235:   23  "#" 
 ;--------------------------------------
-C_2236:                               ; XREF: 0x223A 
+SKIP_OVER_SPACES:                     ; XREF: 0x223A 
     LD A,0x20                         ;0x2236:   3e 20  "> "  
     CP (HL)                           ;0x2238:   be  "." 
     INC HL                            ;0x2239:   23  "#" 
-    JR nz,C_2236                      ;0x223a:   20 fa  " ." 
+    JR nz,SKIP_OVER_SPACES            ;0x223a:   20 fa  " ." 
 ;--------------------------------------
-C_223C:                               ; XREF: 0x2240 
+SKIP_TO_NEXT_COMMAND:                 ; XREF: 0x2240 
     LD A,0xfe                         ;0x223c:   3e fe  ">."  
     CP (HL)                           ;0x223e:   be  "." 
     INC HL                            ;0x223f:   23  "#" 
-    JR nz,C_223C                      ;0x2240:   20 fa  " ." 
+    JR nz,SKIP_TO_NEXT_COMMAND           ;0x2240:   20 fa  " ." 
     LD C,0                            ;0x2242:   0e 00  ".."  
     INC B                             ;0x2244:   04  "." 
     POP DE                            ;0x2245:   d1  "." 
     LD A,(HL)                         ;0x2246:   7e  "~" 
     CP 0xff                           ;0x2247:   fe ff  ".." 
-    JR z,C_225E                       ;0x2249:   28 13  "(." 
-    JR C_222E                         ;0x224b:   18 e1  ".." 
+    JR z,NOT_FOUND_IN_ROM             ;0x2249:   28 13  "(." 
+    JR SEARCH_ROM_DIRECTORY           ;0x224b:   18 e1  ".." 
 ;--------------------------------------
 C_224D:                               ; XREF: 0x2233 
     INC C                             ;0x224d:   0c  "." 
@@ -2733,7 +2742,7 @@ C_224D:                               ; XREF: 0x2233
     JR z,C_225B                       ;0x2253:   28 06  "(." 
     LD A,(DE)                         ;0x2255:   1a  "." 
     CP (HL)                           ;0x2256:   be  "." 
-    JR nz,C_2236                      ;0x2257:   20 dd  " ." 
+    JR nz,SKIP_OVER_SPACES            ;0x2257:   20 dd  " ." 
     JR C_224D                         ;0x2259:   18 f2  ".." 
 ;--------------------------------------
 C_225B:                               ; XREF: 0x2253 
@@ -2741,6 +2750,7 @@ C_225B:                               ; XREF: 0x2253
     LD A,B                            ;0x225c:   78  "x" 
     RET                               ;0x225d:   c9  "." 
 ;--------------------------------------
-C_225E:                               ; XREF: 0x2249 
+NOT_FOUND_IN_ROM:                     ; XREF: 0x2249 
+; 0xfe is the failure code, so return that.
     LD A,0xfe                         ;0x225e:   3e fe  ">."  
     RET                               ;0x2260:   c9  "." 
