@@ -212,7 +212,7 @@ MODE_CMD:                             ; XREF:
     CP 1                              ;0x1258:   fe 01  ".."
     JP nz,DO_DISABLE_25_LINE           ;0x125a:   c2 62 12  ".b."
     CALL ASK_FOR_MODE                 ;0x125d:   cd 81 12  "..."
-    JR C_1265                         ;0x1260:   18 03  ".." 
+    JR C_1265                         ;0x1260:   18 03  ".."
 ;--------------------------------------
 DO_DISABLE_25_LINE:                   ; XREF: 0x125A
     CALL C_1272                       ;0x1262:   cd 72 12  ".r."
@@ -246,15 +246,16 @@ DISABLE_25_LINE:                      ; XREF:
 ; ESC 0 — Disable the 25th status line (CP/M Plus).
     DEFB 0x1b                         ;0x127b:   0x1b
     DEFB 0x30                         ;0x127c:
-    DEFB '$'                             ;0x127d:   24  "$"
+    DEFB '$'                          ;0x127d:   24  "$"
 ;--------------------------------------
 ENABLE_25_LINE:                       ; XREF:
 ; ESC 1 — Enable the 25th status line (CP/M Plus).
     DEFB 0x1b                         ;0x127e:   0x1b
     DEFB 0x31                         ;0x127f:   "1"
-    DEFB '$'                             ;0x1280:   24  "$"
+    DEFB '$'                          ;0x1280:   24  "$"
 ;--------------------------------------
 ASK_FOR_MODE:                         ; XREF: 0x1143
+DO_ENABLE_25_LINE:
     LD DE,ENABLE_25_LINE              ;0x1281:   11 7e 12  ".~."
     JP SUB_PRINT                      ;0x1284:   c3 75 12  ".u."
     LD A,3                            ;0x1287:   3e 03  ">."
